@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Box, Eye, EyeOff, Sparkles } from "lucide-react";
 import { useAuth } from "../context/auth-context";
+import { getApiErrorMessage } from "../services/api";
 
 const isStrongPassword = (password) =>
   password.length >= 10 &&
@@ -45,7 +46,7 @@ export default function Register() {
       await register(name.trim(), email.trim(), password);
       navigate("/workspace", { replace: true });
     } catch (requestError) {
-      setError(requestError.response?.data?.message || "Unable to create your account. Please try again.");
+      setError(getApiErrorMessage(requestError, "Unable to create your account. Please try again."));
     } finally {
       setBusy(false);
     }

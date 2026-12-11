@@ -10,7 +10,7 @@ import ImageUploader from "../components/ImageUploader";
 import GenerationProgress from "../components/GenerationProgress";
 import ModelViewer from "../components/ModelViewer";
 import ExportPanel from "../components/ExportPanel";
-import { fetchHistoricalModel, generateModel } from "../services/api";
+import { fetchHistoricalModel, generateModel, getApiErrorMessage } from "../services/api";
 
 export default function Workspace() {
   const location = useLocation();
@@ -50,7 +50,7 @@ export default function Workspace() {
       })
       .catch((requestError) => {
         if (!active) return;
-        setError(requestError.response?.data?.message || "Failed to load this saved model.");
+        setError(getApiErrorMessage(requestError, "Failed to load this saved model."));
         setStatus("error");
       });
 
@@ -83,12 +83,7 @@ export default function Workspace() {
       setGlbUrl(data.glb_url);
       setStatus("done");
     } catch (err) {
-      const msg =
-        err.response?.data?.message ||
-        err.response?.data?.detail ||
-        err.message ||
-        "Generation failed.";
-      setError(msg);
+      setError(getApiErrorMessage(err, "Generation failed."));
       setStatus("error");
     }
   };

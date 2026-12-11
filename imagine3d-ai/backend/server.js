@@ -19,5 +19,5 @@ try {
 }
 
 app.listen(PORT, () => {
-  console.log(`Imagine3D API running at http://localhost:${PORT}`);
+  console.log(`Imagine3D API listening on port ${PORT}`);
 });

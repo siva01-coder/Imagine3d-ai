@@ -5,24 +5,27 @@ import path from "path";
 import asyncHandler from "../utils/asyncHandler.js";
 import Generation from "../models/Generation.js";
 
-const AI_SERVICE_URL = process.env.AI_SERVICE_URL || "http://localhost:8000";
-
 export const generateModel = asyncHandler(async (req, res) => {
   console.log("[generate] POST /api/generate");
 
   if (!req.file) {
     return res.status(400).json({ success: false, message: "Please upload an image." });
   }
-
-  const form = new FormData();
-  form.append("image", fs.createReadStream(req.file.path), {
-    filename: req.file.originalname,
-    contentType: req.file.mimetype,
-  });
+  const aiServiceUrl = process.env.AI_SERVICE_URL?.replace(/\/+$/, "");
 
   let aiResponse;
   try {
-    aiResponse = await axios.post(`${AI_SERVICE_URL}/generate`, form, {
+    if (!aiServiceUrl) {
+      return res.status(503).json({ success: false, message: "The AI service is not configured." });
+    }
+
+    const form = new FormData();
+    form.append("image", fs.createReadStream(req.file.path), {
+      filename: req.file.originalname,
+      contentType: req.file.mimetype,
+    });
+
+    aiResponse = await axios.post(`${aiServiceUrl}/generate`, form, {
       headers: form.getHeaders(),
       timeout: 600_000,
     });
@@ -35,7 +38,7 @@ export const generateModel = asyncHandler(async (req, res) => {
   }
 
   const { job_id, glb_path } = aiResponse.data;
-  const glbUrl = `${AI_SERVICE_URL}${glb_path}`;
+  const glbUrl = `${aiServiceUrl}${glb_path}`;
 
   const AI_OUTPUT_DIR = process.env.AI_OUTPUT_DIR ||
     path.resolve("../ai-service/output");

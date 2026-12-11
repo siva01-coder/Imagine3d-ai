@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
+import { Readable } from "node:stream";
 import test from "node:test";
+import axios from "axios";
 import express from "express";
 import cookieParser from "cookie-parser";
 import bcrypt from "bcryptjs";
+import fs from "fs";
 import User from "../models/User.js";
 import Generation from "../models/Generation.js";
 import authRoutes from "../routes/authRoutes.js";
@@ -20,6 +23,7 @@ const originalUserMethods = {
 };
 const originalGenerationMethods = {
   findOne: Generation.findOne,
+  create: Generation.create,
 };
 
 function createQuery(value) {
@@ -34,6 +38,7 @@ function installModelStubs(t) {
   const users = [];
   let nextId = 1;
   let generationRecord = null;
+  let createdGeneration = null;
   const generationQueries = [];
 
   User.findOne = (filter) => createQuery(
@@ -60,18 +65,24 @@ function installModelStubs(t) {
       generationRecord.userId === String(filter.userId);
     return createQuery(matches ? generationRecord : null);
   };
+  Generation.create = async (record) => {
+    createdGeneration = record;
+    return record;
+  };
 
   t.after(() => {
     User.findOne = originalUserMethods.findOne;
     User.findById = originalUserMethods.findById;
     User.create = originalUserMethods.create;
     Generation.findOne = originalGenerationMethods.findOne;
+    Generation.create = originalGenerationMethods.create;
   });
 
   return {
     users,
     generationQueries,
     setGenerationRecord: (record) => { generationRecord = record; },
+    getCreatedGeneration: () => createdGeneration,
   };
 }
 
@@ -184,6 +195,51 @@ test("session cookie restores /me, logout clears it, and generation requires aut
   assert.equal(anonymousMe.status, 401);
 });
 
+test("generation forwards an authenticated multipart image to the configured AI service", async (t) => {
+  const { getCreatedGeneration } = installModelStubs(t);
+  const baseUrl = await startTestServer(t);
+  const registration = await postJson(`${baseUrl}/api/auth/register`, {
+    name: "Generator",
+    email: "generator@example.com",
+    password: "StrongPass1!",
+  });
+  const cookie = registration.headers.get("set-cookie").split(";")[0];
+  const user = (await registration.json()).user;
+  const jobId = "550e8400-e29b-41d4-a716-446655440000";
+  const originalAxiosPost = axios.post;
+  const originalAIServiceUrl = process.env.AI_SERVICE_URL;
+  let forwardedContentType;
+  let forwardedBody;
+  process.env.AI_SERVICE_URL = "https://ai-service.example/";
+  axios.post = async (url, form, options) => {
+    assert.equal(url, "https://ai-service.example/generate");
+    forwardedContentType = options.headers["content-type"];
+    forwardedBody = form._streams.filter((part) => typeof part === "string").join("");
+    for (const part of form._streams) part?.destroy?.();
+    return { data: { job_id: jobId, glb_path: `/output/${jobId}/mesh.glb` } };
+  };
+  t.after(() => {
+    axios.post = originalAxiosPost;
+    if (originalAIServiceUrl === undefined) delete process.env.AI_SERVICE_URL;
+    else process.env.AI_SERVICE_URL = originalAIServiceUrl;
+  });
+
+  const form = new FormData();
+  form.append("image", new Blob(["test-image"], { type: "image/png" }), "sample.png");
+  const response = await fetch(`${baseUrl}/api/generate`, {
+    method: "POST",
+    headers: { Cookie: cookie },
+    body: form,
+  });
+
+  assert.equal(response.status, 200);
+  assert.match(forwardedContentType, /^multipart\/form-data; boundary=/);
+  assert.match(forwardedBody, /name="image"; filename="sample\.png"/);
+  assert.match(forwardedBody, /Content-Type: image\/png/);
+  assert.equal(getCreatedGeneration().userId, user.id);
+  assert.equal((await response.json()).glb_url, `https://ai-service.example/output/${jobId}/mesh.glb`);
+});
+
 test("historical generation metadata is restricted to its owning user", async (t) => {
   const { generationQueries, setGenerationRecord } = installModelStubs(t);
   const baseUrl = await startTestServer(t);
@@ -205,7 +261,8 @@ test("historical generation metadata is restricted to its owning user", async (t
   setGenerationRecord({
     _id: generationId,
     userId: firstUser.id,
-    jobId: "test-job",
+    jobId: "550e8400-e29b-41d4-a716-446655440000",
+    glbPath: "/output/550e8400-e29b-41d4-a716-446655440000/mesh.glb",
     originalImageName: "test.png",
   });
 
@@ -219,4 +276,74 @@ test("historical generation metadata is restricted to its owning user", async (t
   });
   assert.equal(otherResponse.status, 404);
   assert.equal(generationQueries.at(-1).userId !== firstUser.id, true);
+});
+
+test("historical GLBs proxy to the AI service only for the owning user", async (t) => {
+  const { setGenerationRecord } = installModelStubs(t);
+  const baseUrl = await startTestServer(t);
+  const registration = await postJson(`${baseUrl}/api/auth/register`, {
+    name: "Model Owner",
+    email: "model-owner@example.com",
+    password: "StrongPass1!",
+  });
+  const cookie = registration.headers.get("set-cookie").split(";")[0];
+  const user = (await registration.json()).user;
+  const otherRegistration = await postJson(`${baseUrl}/api/auth/register`, {
+    name: "Other User",
+    email: "other-model-user@example.com",
+    password: "StrongPass1!",
+  });
+  const otherCookie = otherRegistration.headers.get("set-cookie").split(";")[0];
+  const generationId = "507f1f77bcf86cd799439098";
+  const jobId = "550e8400-e29b-41d4-a716-446655440000";
+  setGenerationRecord({
+    _id: generationId,
+    userId: user.id,
+    jobId,
+    glbPath: `/output/${jobId}/mesh.glb`,
+    originalImageName: "model.png",
+  });
+
+  const originalExistsSync = fs.existsSync;
+  const originalAxiosGet = axios.get;
+  const originalAIServiceUrl = process.env.AI_SERVICE_URL;
+  const requestedUrls = [];
+  fs.existsSync = () => false;
+  axios.get = async (url) => {
+    requestedUrls.push(url);
+    return { data: Readable.from([Buffer.from("glb-data")]) };
+  };
+  process.env.AI_SERVICE_URL = "https://ai-service.example/";
+  t.after(() => {
+    fs.existsSync = originalExistsSync;
+    axios.get = originalAxiosGet;
+    if (originalAIServiceUrl === undefined) delete process.env.AI_SERVICE_URL;
+    else process.env.AI_SERVICE_URL = originalAIServiceUrl;
+  });
+
+  const unauthorized = await fetch(`${baseUrl}/api/history/${generationId}/model`);
+  assert.equal(unauthorized.status, 401);
+  const otherUser = await fetch(`${baseUrl}/api/history/${generationId}/model`, {
+    headers: { Cookie: otherCookie },
+  });
+  assert.equal(otherUser.status, 404);
+  assert.equal(requestedUrls.length, 0);
+
+  const model = await fetch(`${baseUrl}/api/history/${generationId}/model`, {
+    headers: { Cookie: cookie },
+  });
+  assert.equal(model.status, 200);
+  assert.equal(await model.text(), "glb-data");
+  assert.match(model.headers.get("content-disposition"), /^inline;/);
+
+  const download = await fetch(`${baseUrl}/api/history/${generationId}/download`, {
+    headers: { Cookie: cookie },
+  });
+  assert.equal(download.status, 200);
+  assert.equal(await download.text(), "glb-data");
+  assert.match(download.headers.get("content-disposition"), /^attachment;/);
+  assert.deepEqual(requestedUrls, [
+    `https://ai-service.example/output/${jobId}/mesh.glb`,
+    `https://ai-service.example/output/${jobId}/mesh.glb`,
+  ]);
 });

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Box, Eye, EyeOff, Sparkles } from "lucide-react";
 import { useAuth } from "../context/auth-context";
+import { getApiErrorMessage } from "../services/api";
 
 export default function Login() {
   const { currentUser, loading, login } = useAuth();
@@ -24,7 +25,7 @@ export default function Login() {
       await login(email.trim(), password);
       navigate("/workspace", { replace: true });
     } catch (requestError) {
-      setError(requestError.response?.data?.message || "Unable to sign in. Please try again.");
+      setError(getApiErrorMessage(requestError, "Unable to sign in. Please try again."));
     } finally {
       setBusy(false);
     }

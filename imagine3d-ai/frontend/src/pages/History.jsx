@@ -5,7 +5,12 @@ import {
 } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
-import { fetchHistory, deleteGeneration, downloadHistoricalModel } from "../services/api";
+import {
+  deleteGeneration,
+  downloadHistoricalModel,
+  fetchHistory,
+  getApiErrorMessage,
+} from "../services/api";
 
 function SkeletonCard() {
   return (
@@ -56,7 +61,7 @@ export default function History() {
       setPages(res.pages);
       setTotal(res.total);
     } catch (err) {
-      setError(err.response?.data?.message || "Failed to load history.");
+      setError(getApiErrorMessage(err, "Failed to load history."));
     } finally {
       setLoading(false);
     }
@@ -97,7 +102,7 @@ export default function History() {
       anchor.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 0);
     } catch (requestError) {
-      setError(requestError.response?.data?.message || "Failed to download this model.");
+      setError(getApiErrorMessage(requestError, "Failed to download this model."));
     } finally {
       setDownloading(null);
     }

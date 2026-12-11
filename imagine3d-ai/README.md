@@ -16,7 +16,7 @@ Express Backend (Node.js :5000)
 FastAPI AI Service (Python :8000)
         │  TripoSR CPU inference
         ▼
-GLB file  →  served at  http://localhost:8000/output/<job_id>/mesh.glb
+GLB file  →  served by the AI service at /output/<job_id>/mesh.glb
 ```
 
 ---
@@ -56,7 +56,7 @@ Health check: `GET http://localhost:8000/health`
 
 ```bash
 cd imagine3d-ai/backend
-cp .env.example .env          # set MONGODB_URI and a private JWT_SECRET
+cp .env.example .env          # for local development, set NODE_ENV=development and use localhost URLs
 npm install
 npm run dev
 # → http://localhost:5000
@@ -66,7 +66,7 @@ npm run dev
 
 ```bash
 cd imagine3d-ai/frontend
-cp .env.example .env          # edit if needed
+cp .env.example .env          # for local development, set VITE_API_BASE_URL=http://localhost:5000
 npm install
 npm run dev
 # → http://localhost:5173
@@ -92,14 +92,14 @@ npm run dev
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `PORT` | 5000 | Express port |
-| `FRONTEND_URL` | http://localhost:5173 | Frontend origin allowed by CORS |
-| `CLIENT_URL` | — | Optional additional frontend origin allowed by CORS |
+| `FRONTEND_URL` | — | Exact frontend origin allowed by CORS; set to the Vercel URL in production |
+| `CLIENT_URL` | — | Optional additional development origin; ignored by production CORS |
 | `MONGODB_URI` | — | MongoDB URI; required for accounts and generation history |
 | `JWT_SECRET` | — | Private random signing key; backend only |
 | `NODE_ENV` | development | Set to `production` when deployed over HTTPS |
 | `MAX_FILE_SIZE` | 10485760 | Max upload bytes |
-| `AI_SERVICE_URL` | http://localhost:8000 | FastAPI base URL |
-| `AI_OUTPUT_DIR` | ../ai-service/output | Generated GLB directory |
+| `AI_SERVICE_URL` | — | Required FastAPI base URL; use the deployed AI-service URL in production |
+| `AI_OUTPUT_DIR` | ../ai-service/output | Optional local GLB directory; omit when the AI service runs separately |
 
 ### `ai-service/.env`
 | Variable | Default | Description |
@@ -107,11 +107,59 @@ npm run dev
 | `HOST` | 0.0.0.0 | Bind address |
 | `PORT` | 8000 | FastAPI port |
 | `OUTPUT_DIR` | output | GLB output directory |
+| `FRONTEND_URL` | Vercel URL | Browser origin allowed to load GLBs |
+| `APP_ENV` | development | Set to `production` to disable localhost CORS origins |
 
 ### `frontend/.env`
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `VITE_API_BASE_URL` | http://localhost:5000 | Backend base URL |
+| `VITE_API_BASE_URL` | — | Backend origin only, without an `/api` path |
+
+## Production deployment (Vercel + Render)
+
+Deploy the frontend and Express backend to the supplied origins:
+
+- Vercel frontend: `https://imagine3d-ai-frontend.vercel.app`
+- Render Express API: `https://imagine3d-backend.onrender.com`
+
+The Vercel rewrite in `frontend/vercel.json` serves the React app for direct
+navigation to routes such as `/login` and `/workspace`.
+
+Set this Vercel environment variable and redeploy the frontend:
+
+```env
+VITE_API_BASE_URL=https://imagine3d-backend.onrender.com
+```
+
+Set these Render environment variables on the Express backend:
+
+```env
+FRONTEND_URL=https://imagine3d-ai-frontend.vercel.app
+NODE_ENV=production
+MONGODB_URI=<your MongoDB connection string>
+JWT_SECRET=<a long, random private signing secret>
+AI_SERVICE_URL=https://<your deployed FastAPI service host>
+```
+
+Render supplies `PORT`. `AI_SERVICE_URL` must be the reachable URL of a separately
+deployed FastAPI service; it must not point to a developer's localhost. Also
+configure that AI service with `APP_ENV=production` and
+`FRONTEND_URL=https://imagine3d-ai-frontend.vercel.app`. The AI-service deployment
+must use persistent storage mounted at its `OUTPUT_DIR`, or generated GLBs can be
+lost when the service restarts or redeploys. The backend proxies historical GLB
+requests to the configured AI service when the file is not on its own disk.
+
+The provided Vercel and Render hosts are different sites. Authentication uses
+cross-site HTTP-only cookies (`Secure`, `SameSite=None` in production); browser
+third-party-cookie restrictions may prevent sessions on some clients. If that
+occurs, use custom frontend/API domains under the same site rather than weakening
+cookie security.
+
+The `.env.example` files contain deployment-oriented frontend/backend URLs and
+safe placeholders. For local development, use `http://localhost:5173` for
+`FRONTEND_URL`, `NODE_ENV=development`, `http://localhost:8000` for `AI_SERVICE_URL`, and
+`http://localhost:5000` for `VITE_API_BASE_URL`. Never copy a real secret into a
+frontend environment variable.
 
 ### Email and password accounts
 

@@ -10,6 +10,11 @@ import historyRoutes from "./routes/historyRoutes.js";
 import errorMiddleware from "./middleware/errorMiddleware.js";
 
 const app = express();
+const isProduction = process.env.NODE_ENV === "production";
+
+if (isProduction) {
+  app.set("trust proxy", 1);
+}
 
 app.use(helmet({
   crossOriginResourcePolicy: { policy: "cross-origin" },
@@ -17,21 +22,24 @@ app.use(helmet({
   contentSecurityPolicy: false,
 }));
 
-const allowedOrigins = [
-  process.env.CLIENT_URL,
+const allowedOrigins = new Set([
   process.env.FRONTEND_URL,
-  "http://localhost:5173",
-  "http://localhost:5174",
-].filter(Boolean);
+  ...(!isProduction
+    ? [process.env.CLIENT_URL, "http://localhost:5173", "http://localhost:5174"]
+    : []),
+].filter(Boolean));
 
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) callback(null, true);
-    else callback(new Error(`CORS: origin ${origin} not allowed`));
+    if (!origin || allowedOrigins.has(origin)) return callback(null, true);
+    const error = new Error("Origin is not allowed by CORS.");
+    error.statusCode = 403;
+    return callback(error);
   },
-  methods: ["GET", "POST", "DELETE", "OPTIONS"],
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],
   credentials: true,
+  optionsSuccessStatus: 204,
 }));
 
 app.use(cookieParser());
