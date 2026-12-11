@@ -1,18 +1,19 @@
 import axios from "axios";
 
 const configuredBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
-if (!configuredBaseUrl) {
-  throw new Error("VITE_API_BASE_URL must be configured for the frontend.");
+if (!import.meta.env.PROD && !configuredBaseUrl) {
+  throw new Error("VITE_API_BASE_URL must be configured for local development.");
 }
 
-const parsedBaseUrl = new URL(configuredBaseUrl);
+const apiBaseUrl = import.meta.env.PROD ? window.location.origin : configuredBaseUrl;
+const parsedBaseUrl = new URL(apiBaseUrl);
 if (
   !["http:", "https:"].includes(parsedBaseUrl.protocol) ||
   parsedBaseUrl.pathname !== "/" ||
   parsedBaseUrl.search ||
   parsedBaseUrl.hash
 ) {
-  throw new Error("VITE_API_BASE_URL must be the backend origin without a path.");
+  throw new Error("The API base URL must be an origin without a path.");
 }
 
 const api = axios.create({

@@ -16,16 +16,19 @@ if (isProduction) {
   app.set("trust proxy", 1);
 }
 
+const normalizeOrigin = (origin) =>
+  typeof origin === "string" ? origin.trim().replace(/\/+$/, "") : "";
+
 const allowedOrigins = new Set([
   process.env.FRONTEND_URL,
   ...(!isProduction
     ? [process.env.CLIENT_URL, "http://localhost:5173", "http://localhost:5174"]
     : []),
-].filter(Boolean));
+].map(normalizeOrigin).filter(Boolean));
 
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.has(origin)) return callback(null, true);
+    if (!origin || allowedOrigins.has(normalizeOrigin(origin))) return callback(null, true);
     const error = new Error("Origin is not allowed by CORS.");
     error.statusCode = 403;
     return callback(error);

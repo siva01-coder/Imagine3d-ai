@@ -32,15 +32,17 @@ export function AuthProvider({ children }) {
   }, [checkAuth]);
 
   const login = useCallback(async (email, password) => {
-    const data = await loginWithPassword(email, password);
-    setCurrentUser(data.user);
-    return data.user;
+    await loginWithPassword(email, password);
+    const user = await getCurrentUser();
+    setCurrentUser(user);
+    return user;
   }, []);
 
   const register = useCallback(async (name, email, password) => {
-    const data = await registerAccount(name, email, password);
-    setCurrentUser(data.user);
-    return data.user;
+    await registerAccount(name, email, password);
+    const user = await getCurrentUser();
+    setCurrentUser(user);
+    return user;
   }, []);
 
   const logout = useCallback(async () => {

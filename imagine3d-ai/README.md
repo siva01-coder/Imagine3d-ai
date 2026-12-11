@@ -113,7 +113,7 @@ npm run dev
 ### `frontend/.env`
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `VITE_API_BASE_URL` | — | Backend origin only, without an `/api` path |
+| `VITE_API_BASE_URL` | — | Local development backend origin only; production uses the same-origin Vercel API rewrite |
 
 ## Production deployment (Vercel + Render)
 
@@ -122,13 +122,16 @@ Deploy the frontend and Express backend to the supplied origins:
 - Vercel frontend: `https://imagine3d-ai-frontend.vercel.app`
 - Render Express API: `https://imagine3d-backend.onrender.com`
 
-The Vercel rewrite in `frontend/vercel.json` serves the React app for direct
-navigation to routes such as `/login` and `/workspace`.
+The Vercel rewrite in `frontend/vercel.json` proxies `/api/*` to the Render API
+and serves the React app for direct navigation to routes such as `/login` and
+`/workspace`. Production API calls use the frontend origin, keeping the
+HTTP-only session cookie first-party and avoiding browser third-party-cookie
+restrictions.
 
-Set this Vercel environment variable and redeploy the frontend:
+For local development, set this frontend environment variable:
 
 ```env
-VITE_API_BASE_URL=https://imagine3d-backend.onrender.com
+VITE_API_BASE_URL=http://localhost:5000
 ```
 
 Set these Render environment variables on the Express backend:
@@ -149,11 +152,9 @@ must use persistent storage mounted at its `OUTPUT_DIR`, or generated GLBs can b
 lost when the service restarts or redeploys. The backend proxies historical GLB
 requests to the configured AI service when the file is not on its own disk.
 
-The provided Vercel and Render hosts are different sites. Authentication uses
-cross-site HTTP-only cookies (`Secure`, `SameSite=None` in production); browser
-third-party-cookie restrictions may prevent sessions on some clients. If that
-occurs, use custom frontend/API domains under the same site rather than weakening
-cookie security.
+Production authentication uses an HTTP-only, `Secure`, `SameSite=Lax` cookie
+through the same-origin Vercel API rewrite. Keep the Render API origin and the
+rewrite destination in sync if either deployment URL changes.
 
 The `.env.example` files contain deployment-oriented frontend/backend URLs and
 safe placeholders. For local development, use `http://localhost:5173` for

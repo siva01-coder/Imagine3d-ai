@@ -10,7 +10,7 @@ const PASSWORD_HASH_ROUNDS = 12;
 const COOKIE_OPTS = () => ({
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
-  sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+  sameSite: "lax",
   maxAge: 7 * 24 * 60 * 60 * 1000,
   path: "/",
 });

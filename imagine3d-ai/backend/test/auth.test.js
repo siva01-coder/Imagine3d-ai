@@ -106,7 +106,7 @@ async function startTestServer(t, application) {
 test("the application handles credentialed CORS preflights before API middleware", async (t) => {
   const previousFrontendUrl = process.env.FRONTEND_URL;
   const frontendOrigin = "https://imagine3d-ai-frontend.vercel.app";
-  process.env.FRONTEND_URL = frontendOrigin;
+  process.env.FRONTEND_URL = `  ${frontendOrigin}///  `;
   t.after(() => {
     if (previousFrontendUrl === undefined) delete process.env.FRONTEND_URL;
     else process.env.FRONTEND_URL = previousFrontendUrl;
@@ -152,6 +152,11 @@ test("the application handles credentialed CORS preflights before API middleware
   assert.equal(me.status, 401);
   assert.equal(me.headers.get("access-control-allow-origin"), frontendOrigin);
   assert.equal(me.headers.get("access-control-allow-credentials"), "true");
+
+  const rejectedOrigin = await fetch(`${baseUrl}/api/auth/me`, {
+    headers: { Origin: "https://untrusted.example" },
+  });
+  assert.equal(rejectedOrigin.status, 403);
 });
 
 async function postJson(url, body, cookie) {
@@ -220,7 +225,7 @@ test("registration validates input, hashes passwords, rejects duplicates, and lo
   assert.equal((await login.json()).user.id, users[0]._id);
 });
 
-test("production authentication cookies are secure and cross-site", async (t) => {
+test("production authentication cookies are secure and first-party", async (t) => {
   installModelStubs(t);
   const originalNodeEnv = process.env.NODE_ENV;
   process.env.NODE_ENV = "production";
@@ -239,10 +244,10 @@ test("production authentication cookies are secure and cross-site", async (t) =>
   assert.equal(registration.status, 201);
   assert.match(registration.headers.get("set-cookie"), /HttpOnly/i);
   assert.match(registration.headers.get("set-cookie"), /Secure/i);
-  assert.match(registration.headers.get("set-cookie"), /SameSite=None/i);
+  assert.match(registration.headers.get("set-cookie"), /SameSite=Lax/i);
 });
 
-test("session cookie restores /me, logout clears it, and generation requires authentication", async (t) => {
+test("login restores /me and authorizes generation with its session cookie", async (t) => {
   installModelStubs(t);
   const baseUrl = await startTestServer(t);
   const registration = await postJson(`${baseUrl}/api/auth/register`, {
@@ -250,16 +255,27 @@ test("session cookie restores /me, logout clears it, and generation requires aut
     email: "session@example.com",
     password: "StrongPass1!",
   });
-  const cookie = registration.headers.get("set-cookie").split(";")[0];
+  assert.equal(registration.status, 201);
+
+  const login = await postJson(`${baseUrl}/api/auth/login`, {
+    email: "session@example.com",
+    password: "StrongPass1!",
+  });
+  assert.equal(login.status, 200);
+  assert.match(login.headers.get("set-cookie"), /HttpOnly/i);
+  const cookie = login.headers.get("set-cookie").split(";")[0];
 
   const me = await fetch(`${baseUrl}/api/auth/me`, { headers: { Cookie: cookie } });
   assert.equal(me.status, 200);
   assert.equal((await me.json()).user.email, "session@example.com");
 
-  const protectedGeneration = await postJson(`${baseUrl}/api/generate`, {});
+  const protectedGeneration = await fetch(`${baseUrl}/api/generate`, { method: "POST" });
   assert.equal(protectedGeneration.status, 401);
 
-  const authenticatedGeneration = await postJson(`${baseUrl}/api/generate`, {}, cookie);
+  const authenticatedGeneration = await fetch(`${baseUrl}/api/generate`, {
+    method: "POST",
+    headers: { Cookie: cookie },
+  });
   assert.equal(authenticatedGeneration.status, 400);
 
   const logout = await postJson(`${baseUrl}/api/auth/logout`, {});
