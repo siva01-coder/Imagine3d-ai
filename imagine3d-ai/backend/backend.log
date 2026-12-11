@@ -1,0 +1,100 @@
+MongoDB connection failed: Could not connect to any servers in your MongoDB Atlas cluster. One common reason is that you're trying to access the database from an IP that isn't whitelisted. Make sure your current IP address is on your Atlas cluster's IP whitelist: https://www.mongodb.com/docs/atlas/security-whitelist/
+MongoDB unavailable – running without database: Could not connect to any servers in your MongoDB Atlas cluster. One common reason is that you're trying to access the database from an IP that isn't whitelisted. Make sure your current IP address is on your Atlas cluster's IP whitelist: https://www.mongodb.com/docs/atlas/security-whitelist/
+Imagine3D API running at http://localhost:5000
+Error: Only JPG and PNG images are allowed.
+    at fileFilter (file:///c:/Users/sivam/OneDrive/Documents/ISAII%20Hackathon/imagine3d-ai/backend/middleware/uploadMiddleware.js:34:7)
+    at wrappedFileFilter (c:\Users\sivam\OneDrive\Documents\ISAII Hackathon\imagine3d-ai\backend\node_modules\multer\index.js:134:7)
+    at Multipart.<anonymous> (c:\Users\sivam\OneDrive\Documents\ISAII Hackathon\imagine3d-ai\backend\node_modules\multer\lib\make-middleware.js:358:7)
+    at Multipart.emit (node:events:508:28)
+    at HeaderParser.cb (c:\Users\sivam\OneDrive\Documents\ISAII Hackathon\imagine3d-ai\backend\node_modules\busboy\lib\types\multipart.js:358:14)
+    at HeaderParser.push (c:\Users\sivam\OneDrive\Documents\ISAII Hackathon\imagine3d-ai\backend\node_modules\busboy\lib\types\multipart.js:162:20)
+    at SBMH.ssCb [as _cb] (c:\Users\sivam\OneDrive\Documents\ISAII Hackathon\imagine3d-ai\backend\node_modules\busboy\lib\types\multipart.js:394:37)
+    at feed (c:\Users\sivam\OneDrive\Documents\ISAII Hackathon\imagine3d-ai\backend\node_modules\streamsearch\lib\sbmh.js:219:14)
+    at SBMH.push (c:\Users\sivam\OneDrive\Documents\ISAII Hackathon\imagine3d-ai\backend\node_modules\streamsearch\lib\sbmh.js:104:16)
+    at Multipart._write (c:\Users\sivam\OneDrive\Documents\ISAII Hackathon\imagine3d-ai\backend\node_modules\busboy\lib\types\multipart.js:567:19) {
+  storageErrors: []
+}
+Error: Request aborted
+    at IncomingMessage.<anonymous> (c:\Users\sivam\OneDrive\Documents\ISAII Hackathon\imagine3d-ai\backend\node_modules\multer\lib\make-middleware.js:242:28)
+    at IncomingMessage.emit (node:events:508:28)
+    at IncomingMessage._destroy (node:_http_incoming:221:10)
+    at _destroy (node:internal/streams/destroy:122:10)
+    at IncomingMessage.destroy (node:internal/streams/destroy:84:5)
+    at abortIncoming (node:_http_server:845:9)
+    at socketOnClose (node:_http_server:839:3)
+    at Socket.emit (node:events:520:35)
+    at TCP.<anonymous> (node:net:346:12) {
+  storageErrors: []
+}
+Error: Request aborted
+    at IncomingMessage.<anonymous> (c:\Users\sivam\OneDrive\Documents\ISAII Hackathon\imagine3d-ai\backend\node_modules\multer\lib\make-middleware.js:242:28)
+    at IncomingMessage.emit (node:events:508:28)
+    at IncomingMessage._destroy (node:_http_incoming:221:10)
+    at _destroy (node:internal/streams/destroy:122:10)
+    at IncomingMessage.destroy (node:internal/streams/destroy:84:5)
+    at abortIncoming (node:_http_server:845:9)
+    at socketOnClose (node:_http_server:839:3)
+    at Socket.emit (node:events:520:35)
+    at TCP.<anonymous> (node:net:346:12) {
+  storageErrors: []
+}
+Error: Request aborted
+    at IncomingMessage.<anonymous> (c:\Users\sivam\OneDrive\Documents\ISAII Hackathon\imagine3d-ai\backend\node_modules\multer\lib\make-middleware.js:242:28)
+    at IncomingMessage.emit (node:events:508:28)
+    at IncomingMessage._destroy (node:_http_incoming:221:10)
+    at _destroy (node:internal/streams/destroy:122:10)
+    at IncomingMessage.destroy (node:internal/streams/destroy:84:5)
+    at abortIncoming (node:_http_server:845:9)
+    at socketOnClose (node:_http_server:839:3)
+    at Socket.emit (node:events:520:35)
+    at TCP.<anonymous> (node:net:346:12) {
+  storageErrors: []
+}
+Error: Request aborted
+    at IncomingMessage.<anonymous> (c:\Users\sivam\OneDrive\Documents\ISAII Hackathon\imagine3d-ai\backend\node_modules\multer\lib\make-middleware.js:242:28)
+    at IncomingMessage.emit (node:events:508:28)
+    at IncomingMessage._destroy (node:_http_incoming:221:10)
+    at _destroy (node:internal/streams/destroy:122:10)
+    at IncomingMessage.destroy (node:internal/streams/destroy:84:5)
+    at abortIncoming (node:_http_server:845:9)
+    at socketOnClose (node:_http_server:839:3)
+    at Socket.emit (node:events:520:35)
+    at TCP.<anonymous> (node:net:346:12) {
+  storageErrors: []
+}
+Error: Request aborted
+    at IncomingMessage.<anonymous> (c:\Users\sivam\OneDrive\Documents\ISAII Hackathon\imagine3d-ai\backend\node_modules\multer\lib\make-middleware.js:242:28)
+    at IncomingMessage.emit (node:events:508:28)
+    at IncomingMessage._destroy (node:_http_incoming:221:10)
+    at _destroy (node:internal/streams/destroy:122:10)
+    at IncomingMessage.destroy (node:internal/streams/destroy:84:5)
+    at abortIncoming (node:_http_server:845:9)
+    at socketOnClose (node:_http_server:839:3)
+    at Socket.emit (node:events:520:35)
+    at TCP.<anonymous> (node:net:346:12) {
+  storageErrors: []
+}
+Error: Request aborted
+    at IncomingMessage.<anonymous> (c:\Users\sivam\OneDrive\Documents\ISAII Hackathon\imagine3d-ai\backend\node_modules\multer\lib\make-middleware.js:242:28)
+    at IncomingMessage.emit (node:events:508:28)
+    at IncomingMessage._destroy (node:_http_incoming:221:10)
+    at _destroy (node:internal/streams/destroy:122:10)
+    at IncomingMessage.destroy (node:internal/streams/destroy:84:5)
+    at abortIncoming (node:_http_server:845:9)
+    at socketOnClose (node:_http_server:839:3)
+    at Socket.emit (node:events:520:35)
+    at TCP.<anonymous> (node:net:346:12) {
+  storageErrors: []
+}
+Error: Request aborted
+    at IncomingMessage.<anonymous> (c:\Users\sivam\OneDrive\Documents\ISAII Hackathon\imagine3d-ai\backend\node_modules\multer\lib\make-middleware.js:242:28)
+    at IncomingMessage.emit (node:events:508:28)
+    at IncomingMessage._destroy (node:_http_incoming:221:10)
+    at _destroy (node:internal/streams/destroy:122:10)
+    at IncomingMessage.destroy (node:internal/streams/destroy:84:5)
+    at abortIncoming (node:_http_server:845:9)
+    at socketOnClose (node:_http_server:839:3)
+    at Socket.emit (node:events:520:35)
+    at TCP.<anonymous> (node:net:346:12) {
+  storageErrors: []
+}
