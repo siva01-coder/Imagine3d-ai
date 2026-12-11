@@ -86,14 +86,15 @@ function installModelStubs(t) {
   };
 }
 
-async function startTestServer(t) {
-  const app = express();
-  app.use(express.json());
-  app.use(cookieParser());
-  app.use("/api/auth", authRoutes);
-  app.use("/api/generate", generateRoutes);
-  app.use("/api/history", historyRoutes);
-
+async function startTestServer(t, application) {
+  const app = application || express();
+  if (!application) {
+    app.use(express.json());
+    app.use(cookieParser());
+    app.use("/api/auth", authRoutes);
+    app.use("/api/generate", generateRoutes);
+    app.use("/api/history", historyRoutes);
+  }
   const server = app.listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => new Promise((resolve, reject) => {
@@ -101,6 +102,57 @@ async function startTestServer(t) {
   }));
   return `http://127.0.0.1:${server.address().port}`;
 }
+
+test("the application handles credentialed CORS preflights before API middleware", async (t) => {
+  const previousFrontendUrl = process.env.FRONTEND_URL;
+  const frontendOrigin = "https://imagine3d-ai-frontend.vercel.app";
+  process.env.FRONTEND_URL = frontendOrigin;
+  t.after(() => {
+    if (previousFrontendUrl === undefined) delete process.env.FRONTEND_URL;
+    else process.env.FRONTEND_URL = previousFrontendUrl;
+  });
+
+  const { default: app } = await import("../app.js");
+  const baseUrl = await startTestServer(t, app);
+  for (const [path, method] of [
+    ["/api/auth/login", "POST"],
+    ["/api/auth/me", "GET"],
+  ]) {
+    const response = await fetch(`${baseUrl}${path}`, {
+      method: "OPTIONS",
+      headers: {
+        Origin: frontendOrigin,
+        "Access-Control-Request-Method": method,
+        "Access-Control-Request-Headers": "content-type,authorization",
+      },
+    });
+
+    assert.equal(response.status, 204);
+    assert.equal(response.headers.get("access-control-allow-origin"), frontendOrigin);
+    assert.equal(response.headers.get("access-control-allow-credentials"), "true");
+    assert.ok(response.headers.get("access-control-allow-methods").includes(method));
+    assert.equal(
+      response.headers.get("access-control-allow-headers"),
+      "Content-Type,Authorization"
+    );
+  }
+
+  const login = await fetch(`${baseUrl}/api/auth/login`, {
+    method: "POST",
+    headers: { Origin: frontendOrigin, "Content-Type": "application/json" },
+    body: "{}",
+  });
+  assert.equal(login.status, 422);
+  assert.equal(login.headers.get("access-control-allow-origin"), frontendOrigin);
+  assert.equal(login.headers.get("access-control-allow-credentials"), "true");
+
+  const me = await fetch(`${baseUrl}/api/auth/me`, {
+    headers: { Origin: frontendOrigin },
+  });
+  assert.equal(me.status, 401);
+  assert.equal(me.headers.get("access-control-allow-origin"), frontendOrigin);
+  assert.equal(me.headers.get("access-control-allow-credentials"), "true");
+});
 
 async function postJson(url, body, cookie) {
   return fetch(url, {
@@ -166,6 +218,28 @@ test("registration validates input, hashes passwords, rejects duplicates, and lo
   });
   assert.equal(login.status, 200);
   assert.equal((await login.json()).user.id, users[0]._id);
+});
+
+test("production authentication cookies are secure and cross-site", async (t) => {
+  installModelStubs(t);
+  const originalNodeEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = "production";
+  t.after(() => {
+    if (originalNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = originalNodeEnv;
+  });
+  const baseUrl = await startTestServer(t);
+
+  const registration = await postJson(`${baseUrl}/api/auth/register`, {
+    name: "Production Cookie User",
+    email: "production-cookie@example.com",
+    password: "StrongPass1!",
+  });
+
+  assert.equal(registration.status, 201);
+  assert.match(registration.headers.get("set-cookie"), /HttpOnly/i);
+  assert.match(registration.headers.get("set-cookie"), /Secure/i);
+  assert.match(registration.headers.get("set-cookie"), /SameSite=None/i);
 });
 
 test("session cookie restores /me, logout clears it, and generation requires authentication", async (t) => {

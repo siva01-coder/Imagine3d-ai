@@ -16,12 +16,6 @@ if (isProduction) {
   app.set("trust proxy", 1);
 }
 
-app.use(helmet({
-  crossOriginResourcePolicy: { policy: "cross-origin" },
-  crossOriginOpenerPolicy: false,
-  contentSecurityPolicy: false,
-}));
-
 const allowedOrigins = new Set([
   process.env.FRONTEND_URL,
   ...(!isProduction
@@ -40,6 +34,12 @@ app.use(cors({
   allowedHeaders: ["Content-Type", "Authorization"],
   credentials: true,
   optionsSuccessStatus: 204,
+}));
+
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: "cross-origin" },
+  crossOriginOpenerPolicy: false,
+  contentSecurityPolicy: false,
 }));
 
 app.use(cookieParser());
